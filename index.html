@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Achievement Tracking Portal - DBMS Mini Project</title>
+  <link rel="stylesheet" href="app.css">
+  <!-- Load Chart.js CDN for stunning analytics graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Toast Notifications Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Authentication Overlay (Hidden after login) -->
+  <div id="authOverlay" class="auth-overlay">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="logo-icon" style="margin: 0 auto; width: 48px; height: 48px; font-size: 1.5rem;">🎓</div>
+        <h3>Achievement Portal</h3>
+        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 6px;">College DBMS Mini Project</p>
+      </div>
+
+      <div class="auth-tabs">
+        <div id="tabLogin" class="auth-tab active" onclick="switchAuthTab('login')">Sign In</div>
+        <div id="tabRegister" class="auth-tab" onclick="switchAuthTab('register')">Register Student</div>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" class="auth-form active" onsubmit="handleLoginSubmit(event)">
+        <div class="form-group">
+          <label class="form-label" for="loginPortal">Select Portal Role</label>
+          <select id="loginPortal" class="form-control" onchange="adjustLoginCredentials(this.value)">
+            <option value="student">Student Portal</option>
+            <option value="faculty">Faculty Verifier Portal</option>
+            <option value="admin">College Administrator Portal</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="loginEmail">Email Address</label>
+          <input type="email" id="loginEmail" class="form-control" placeholder="laasya@college.edu" required value="laasya@college.edu">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required value="password123">
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top: 10px;">Sign In to Portal</button>
+        
+        <div style="background: rgba(255,255,255,0.02); border: 1px dashed var(--border-glass); padding: 12px; border-radius: 8px; margin-top: 14px; font-size: 0.8rem;">
+          <strong style="color: var(--accent-info)">Demo Credentials Preloaded:</strong><br>
+          • Student: <span style="font-family: monospace;">laasya@college.edu</span> / <span style="font-family: monospace;">password123</span><br>
+          • Faculty: <span style="font-family: monospace;">amit.cse@college.edu</span> / <span style="font-family: monospace;">password123</span><br>
+          • Admin: <span style="font-family: monospace;">admin@college.edu</span> / <span style="font-family: monospace;">password123</span>
+        </div>
+      </form>
+
+      <!-- Registration Form -->
+      <form id="registerForm" class="auth-form" onsubmit="handleRegisterSubmit(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="regRollNo">University Roll No</label>
+            <input type="text" id="regRollNo" class="form-control" placeholder="1MS22CS001" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="regYear">Current Year</label>
+            <select id="regYear" class="form-control" required>
+              <option value="1">1st Year</option>
+              <option value="2">2nd Year</option>
+              <option value="3">3rd Year</option>
+              <option value="4" selected>4th Year</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="regFirstName">First Name</label>
+            <input type="text" id="regFirstName" class="form-control" placeholder="Laasya" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="regLastName">Last Name</label>
+            <input type="text" id="regLastName" class="form-control" placeholder="Reddy" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regEmail">Email Address</label>
+          <input type="email" id="regEmail" class="form-control" placeholder="laasya.new@college.edu" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regDept">Department</label>
+          <select id="regDept" class="form-control" required>
+            <!-- Dynamically populated -->
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regPassword">Password</label>
+          <input type="password" id="regPassword" class="form-control" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top: 10px;">Create Account</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Primary Application Layout -->
+  <div class="app-container">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon">🏆</div>
+        <div class="logo-text">Student Achievements</div>
+      </div>
+      
+      <ul class="sidebar-menu">
+        <li class="menu-item active" id="menu-dashboard">
+          <a href="#" onclick="showView('dashboard')">
+            <svg viewBox="0 0 24 24"><path d="M10 20H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5v16zm2 0h5a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-5v16zM3 2h18a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/></svg>
+            Dashboard
+          </a>
+        </li>
+        <li class="menu-item" id="menu-submit">
+          <a href="#" onclick="showView('submit')">
+            <svg viewBox="0 0 24 24"><path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>
+            Submit Achievement
+          </a>
+        </li>
+        <li class="menu-item" id="menu-achievements">
+          <a href="#" onclick="showView('achievements')">
+            <svg viewBox="0 0 24 24"><path d="M4 6H2v14a2 2 0 0 0 2 2h14v-2H4V6zm16-4H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm0 14H8V4h12v12z"/></svg>
+            My Submissions
+          </a>
+        </li>
+        <li class="menu-item" id="menu-verify" style="display: none;">
+          <a href="#" onclick="showView('verify')">
+            <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+            Verification Panel
+          </a>
+        </li>
+        <li class="menu-item" id="menu-leaderboard">
+          <a href="#" onclick="showView('leaderboard')">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z"/></svg>
+            Leaderboard
+          </a>
+        </li>
+        <li class="menu-item" id="menu-reports">
+          <a href="#" onclick="showView('reports')">
+            <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+            Reports & Export
+          </a>
+        </li>
+        <li class="menu-item" id="menu-dbview">
+          <a href="#" onclick="showView('dbview')">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 4 2 6.5s4.48 4.5 10 4.5 10-2 10-4.5S17.52 2 12 2zm0 12c-5.52 0-10-2-10-4.5V14c0 2.5 4.48 4.5 10 4.5s10-2 10-4.5v-4.5c0 2.5-4.48 4.5-10 4.5zm0 5c-5.52 0-10-2-10-4.5V20c0 2.5 4.48 4.5 10 4.5s10-2 10-4.5v-4.5c0 2.5-4.48 4.5-10 4.5z"/></svg>
+            Database Visuals
+          </a>
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-widget">
+          <div id="userInitials" class="user-avatar">LR</div>
+          <div class="user-info">
+            <span id="userName" class="user-name">Laasya Reddy</span>
+            <span id="userRoleBadge" class="user-role">Student (CSE)</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      
+      <!-- Top Header Bar -->
+      <header class="header-bar">
+        <div class="page-title">
+          <h2 id="currentViewTitle">Dashboard Overview</h2>
+        </div>
+        
+        <div class="header-actions">
+          <!-- Role Switcher Panel for Demo Validation -->
+          <div class="role-switcher-container">
+            <span class="role-switcher-label">Switch Role (Demo):</span>
+            <button class="role-btn active" data-role="student" onclick="switchDemoSession('student')">Student</button>
+            <button class="role-btn" data-role="faculty" onclick="switchDemoSession('faculty')">Faculty</button>
+            <button class="role-btn" data-role="admin" onclick="switchDemoSession('admin')">Admin</button>
+          </div>
+          
+          <button class="btn-logout" onclick="handleLogout()">
+            <svg style="width:16px; height:16px;" viewBox="0 0 24 24"><path fill="currentColor" d="M14.08,15.59L16.67,13H7V11H16.67L14.08,8.41L15.5,7L20.5,12L15.5,17L14.08,15.59M19,3A2,2 0 0,1 21,5V9.67L19,7.67V5H5V19H19V16.33L21,14.33V19A2,2 0 0,1 19,21H5C3.89,21 3,20.1 3,19V5C3,3.89 3.89,3 5,3H19Z"/></svg>
+            Log Out
+          </button>
+        </div>
+      </header>
+
+      <!-- View: Dashboard -->
+      <section id="view-dashboard" class="view-container active">
+        
+        <!-- Admin Dashboard Filters Bar -->
+        <div id="admin-dashboard-filters" class="filters-bar" style="display: none; margin-bottom: 20px; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <span style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600;">Dashboard Filters:</span>
+            <select id="dashFilterYear" class="form-control filter-select" style="width: auto;" onchange="loadDashboardStats()">
+              <option value="0">All Years (2024+)</option>
+              <option value="2024">Year 2024</option>
+              <option value="2025">Year 2025</option>
+              <option value="2026">Year 2026</option>
+            </select>
+            <select id="dashFilterYearType" class="form-control filter-select" style="width: auto;" onchange="loadDashboardStats()">
+              <option value="Academic">Academic Year</option>
+              <option value="Submission">Submission Year</option>
+            </select>
+          </div>
+          <div style="font-size: 0.85rem; color: var(--text-secondary);">
+            Selected Year Count: <strong id="dashTotalCountText" style="color: var(--accent-info)">0</strong> achievements
+          </div>
+        </div>
+
+        <!-- Quick stats cards -->
+        <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+          <div class="stat-card points">
+            <div class="stat-info">
+              <span class="stat-title">Total Points</span>
+              <span id="stat-points" class="stat-value">150</span>
+            </div>
+            <div class="stat-icon">🌟</div>
+          </div>
+          <div class="stat-card total-achievements" id="stat-card-total-achievements">
+            <div class="stat-info">
+              <span class="stat-title">Total Achievements</span>
+              <span id="stat-total" class="stat-value">0</span>
+            </div>
+            <div class="stat-icon">🏆</div>
+          </div>
+          <div class="stat-card approved">
+            <div class="stat-info">
+              <span class="stat-title">Approved Achievements</span>
+              <span id="stat-approved" class="stat-value">1</span>
+            </div>
+            <div class="stat-icon">✅</div>
+          </div>
+          <div class="stat-card pending">
+            <div class="stat-info">
+              <span class="stat-title">Pending Verification</span>
+              <span id="stat-pending" class="stat-value">1</span>
+            </div>
+            <div class="stat-icon">⏳</div>
+          </div>
+          <div class="stat-card rejected">
+            <div class="stat-info">
+              <span class="stat-title">Rejected Submissions</span>
+              <span id="stat-rejected" class="stat-value">0</span>
+            </div>
+            <div class="stat-icon">❌</div>
+          </div>
+        </div>
+
+        <!-- Admin Dashboard Charts Grid -->
+        <div id="admin-charts-grid" class="dashboard-grid" style="display: none; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 24px; margin-top: 24px; margin-bottom: 24px;">
+          <!-- Chart 1: Year-wise Growth -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Year-wise Achievement Growth</h3>
+              <span style="color: var(--text-secondary); font-size: 0.8rem;">Historical growth trends</span>
+            </div>
+            <div class="chart-container" style="position: relative; height: 250px;">
+              <canvas id="chartYearlyGrowth"></canvas>
+            </div>
+          </div>
+          
+          <!-- Chart 2: Department-wise Comparison -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Department-wise Comparison</h3>
+              <span style="color: var(--text-secondary); font-size: 0.8rem;">Achievements by department</span>
+            </div>
+            <div class="chart-container" style="position: relative; height: 250px;">
+              <canvas id="chartDeptComparison"></canvas>
+            </div>
+          </div>
+
+          <!-- Chart 3: Category-wise Distribution -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Category-wise Distribution</h3>
+              <span style="color: var(--text-secondary); font-size: 0.8rem;">Achievement count by category</span>
+            </div>
+            <div class="chart-container" style="position: relative; height: 250px;">
+              <canvas id="chartCategoryDist"></canvas>
+            </div>
+          </div>
+
+          <!-- Chart 4: Top Performing Students -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Top Performing Students</h3>
+              <span id="topStudentsTitleYear" style="color: var(--text-secondary); font-size: 0.8rem;">Top students by points</span>
+            </div>
+            <div class="chart-container" style="position: relative; height: 250px;">
+              <canvas id="chartTopStudents"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid" id="standard-dashboard-grid">
+          <!-- Charts -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Category breakdown</h3>
+              <span style="color: var(--text-secondary); font-size: 0.8rem;">Real-time points allocation</span>
+            </div>
+            <div class="chart-container">
+              <canvas id="chartCategories"></canvas>
+            </div>
+          </div>
+
+          <!-- Quick Action / Activity Panel -->
+          <div class="panel-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div class="panel-header" style="margin-bottom: 12px;">
+                <h3>Points Structure</h3>
+              </div>
+              <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                Approved achievements automatically grant points based on rules:
+                <ul style="margin: 10px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px;">
+                  <li>🎓 <strong style="color: var(--text-primary)">Academics:</strong> 100 Points</li>
+                  <li>💻 <strong style="color: var(--text-primary)">Technical & Hackathons:</strong> 150 Points</li>
+                  <li>🔬 <strong style="color: var(--text-primary)">Research:</strong> 200 Points</li>
+                  <li>⚽ <strong style="color: var(--text-primary)">Sports:</strong> 80 Points</li>
+                  <li>🎭 <strong style="color: var(--text-primary)">Cultural & Arts:</strong> 50 Points</li>
+                </ul>
+              </div>
+            </div>
+            <div style="border-top: 1px solid var(--border-glass); padding-top: 16px; margin-top: 16px;">
+              <button class="btn btn-primary" style="width: 100%" onclick="showView('submit')">Submit New Achievement</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Latest Submissions Table -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <h3>Recent Submissions</h3>
+            <span style="color: var(--text-secondary); font-size:0.85rem; cursor:pointer;" onclick="showView('achievements')">View All &rarr;</span>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Category</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th>Points</th>
+                  <th>Certificate</th>
+                </tr>
+              </thead>
+              <tbody id="dashboardRecentTable">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- View: Submit Achievement -->
+      <section id="view-submit" class="view-container">
+        <div class="panel-card" style="max-width: 800px; margin: 0 auto;">
+          <div class="panel-header" style="border-bottom: 1px solid var(--border-glass); padding-bottom: 16px; margin-bottom: 24px;">
+            <h3>New Achievement Submission Form</h3>
+            <span style="color: var(--text-muted); font-size: 0.8rem;">All submissions undergo faculty auditing</span>
+          </div>
+
+          <form id="submitAchievementForm" onsubmit="handleAchievementSubmit(event)">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Category</label>
+                <select id="achCategory" class="form-control" onchange="toggleSpecializationForm(this.value)" required>
+                  <option value="" disabled selected>Select Category</option>
+                  <!-- Dynamically populated -->
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Achievement Date</label>
+                <input type="date" id="achDate" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Academic Year</label>
+                <select id="achAcademicYear" class="form-control" required>
+                  <option value="2024">2024</option>
+                  <option value="2025">2025</option>
+                  <option value="2026" selected>2026</option>
+                </select>
+              </div>
+              <div class="form-group full-width">
+                <label class="form-label">Title / Event Name</label>
+                <input type="text" id="achTitle" class="form-control" placeholder="e.g. Smart India Hackathon 2024 Winner" required>
+              </div>
+              <div class="form-group full-width">
+                <label class="form-label">Description & Achievements Details</label>
+                <textarea id="achDescription" class="form-control" placeholder="Provide a summary of what you did, your team size, role, levels crossed, or awards won." required></textarea>
+              </div>
+            </div>
+
+            <!-- Internship Specialization Box (Shown for Technical when subselected, or manually handled) -->
+            <div id="spec-internship" class="specialization-box">
+              <div class="specialization-title">Internship Specifications</div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">Company Name</label>
+                  <input type="text" id="specIntCompany" class="form-control" placeholder="e.g. Google India">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Duration (Months)</label>
+                  <input type="number" id="specIntDuration" class="form-control" placeholder="3">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Intern Role</label>
+                  <input type="text" id="specIntRole" class="form-control" placeholder="e.g. Software Engineering Intern">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Monthly Stipend (INR)</label>
+                  <input type="number" id="specIntStipend" class="form-control" placeholder="e.g. 50000">
+                </div>
+              </div>
+            </div>
+
+            <!-- Competition Specialization Box -->
+            <div id="spec-competition" class="specialization-box">
+              <div class="specialization-title">Competition Details</div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">Organizer Name</label>
+                  <input type="text" id="specCompOrganizer" class="form-control" placeholder="e.g. AICTE, Government of India">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Competition Level</label>
+                  <select id="specCompLevel" class="form-control">
+                    <option value="College">College Level</option>
+                    <option value="Department">Department Level</option>
+                    <option value="National">National Level</option>
+                    <option value="International">International Level</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Award Specialization Box -->
+            <div id="spec-award" class="specialization-box">
+              <div class="specialization-title">Award / Prize Details</div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">Award Type / Standing</label>
+                  <input type="text" id="specAwardType" class="form-control" placeholder="e.g. Gold Medalist / First Place">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Cash Prize Amount (INR)</label>
+                  <input type="number" id="specAwardCash" class="form-control" placeholder="e.g. 10000">
+                </div>
+                <div class="form-group full-width">
+                  <label class="form-label">Sponsor Name</label>
+                  <input type="text" id="specAwardSponsor" class="form-control" placeholder="e.g. IEEE Bangalore Section">
+                </div>
+              </div>
+            </div>
+
+            <!-- Certificate File Upload (Handles drag-drop or file select) -->
+            <div class="form-group full-width" style="margin-top: 24px;">
+              <label class="form-label">Upload Certificate (PDF, PNG, JPG)</label>
+              <div class="file-upload-wrapper">
+                <div class="file-upload-box" id="fileUploadBox">
+                  <div class="file-upload-icon">📂</div>
+                  <span>Drag & Drop certificate here or <strong>browse files</strong></span>
+                  <input type="file" id="achCertificate" class="file-upload-input" onchange="handleFileSelect(event)" required>
+                </div>
+                <div id="filePreviewBox" class="file-preview">
+                  <span id="filePreviewName" style="font-size: 0.85rem; font-family: monospace;">sih_cert.pdf</span>
+                  <span style="color: var(--accent-danger); cursor: pointer; font-size: 0.8rem;" onclick="removeSelectedFile()">Remove</span>
+                </div>
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 32px; border-top: 1px solid var(--border-glass); padding-top: 24px;">
+              <button type="button" class="btn btn-secondary" onclick="showView('dashboard')">Cancel</button>
+              <button type="submit" class="btn btn-primary">Submit Achievement</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- View: My Submissions / General Submissions -->
+      <section id="view-achievements" class="view-container">
+        <!-- Filter and search controls -->
+        <div class="filters-bar">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <input type="text" id="filterSearch" class="form-control" placeholder="Search achievements by title, student, or description..." oninput="applyAchievementsFilter()">
+          </div>
+          <select id="filterCategory" class="form-control filter-select" onchange="applyAchievementsFilter()">
+            <option value="">All Categories</option>
+            <!-- Dynamically populated -->
+          </select>
+          <select id="filterStatus" class="form-control filter-select" onchange="applyAchievementsFilter()">
+            <option value="">All Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="Approved">Approved</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+        </div>
+
+        <!-- Submissions Table -->
+        <div class="panel-card">
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Title</th>
+                  <th>Category</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th>Points</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="achievementsTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- View: Verification Panel (For Faculty / Admin) -->
+      <section id="view-verify" class="view-container">
+        <div class="filters-bar">
+          <div style="flex-grow: 1;">
+            <p style="color: var(--text-secondary); font-size: 0.9rem;">
+              Showing pending achievements for your department (<strong id="verifierDeptName" style="color: var(--accent-success)">CSE</strong>)
+            </p>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Roll No</th>
+                  <th>Student Name</th>
+                  <th>Achievement Title</th>
+                  <th>Category</th>
+                  <th>Submission Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="verifyTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- View: Leaderboard -->
+      <section id="view-leaderboard" class="view-container">
+        <div class="filters-bar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <span style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600;">Leaderboard Filters:</span>
+            <select id="leaderboardYear" class="form-control filter-select" style="width: auto;" onchange="loadLeaderboard()">
+              <option value="0">All Years (2024+)</option>
+              <option value="2024">Year 2024</option>
+              <option value="2025">Year 2025</option>
+              <option value="2026">Year 2026</option>
+            </select>
+            <select id="leaderboardYearType" class="form-control filter-select" style="width: auto;" onchange="loadLeaderboard()">
+              <option value="Academic">Academic Year</option>
+              <option value="Submission">Submission Year</option>
+            </select>
+            <select id="leaderboardDept" class="form-control filter-select" style="width: auto;" onchange="loadLeaderboard()">
+              <option value="0">All Departments</option>
+              <option value="CSE">CSE</option>
+              <option value="ISE">ISE</option>
+              <option value="ECE">ECE</option>
+              <option value="ME">ME</option>
+            </select>
+          </div>
+          <div style="color: var(--text-secondary); font-size: 0.85rem;">
+            Dynamic ranking calculated from verified student accomplishments.
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 80px; text-align: center;">Rank</th>
+                  <th>Roll No</th>
+                  <th>Student Name</th>
+                  <th>Department</th>
+                  <th>Current Year</th>
+                  <th>Achievements Count</th>
+                  <th>Total Points</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboardTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- View: Reports & Export -->
+      <section id="view-reports" class="view-container">
+        <div class="panel-card" style="margin-bottom: 24px;">
+          <div class="panel-header">
+            <h3>Custom Report Queries</h3>
+            <div style="display: flex; gap: 10px;">
+              <button class="btn btn-primary" style="background: var(--gradient-blue)" onclick="exportReport('excel')">📥 Export to Excel</button>
+              <button class="btn btn-primary" style="background: var(--gradient-neon)" onclick="exportReport('pdf')">📄 Export to PDF</button>
+            </div>
+          </div>
+
+          <div class="filters-bar" style="margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; height: auto;">
+            <div>
+              <label class="form-label" style="font-size:0.75rem; color:var(--text-secondary)">Department</label>
+              <select id="reportDept" class="form-control filter-select" style="width: 100%;">
+                <option value="">All Departments</option>
+                <!-- Dynamically populated -->
+              </select>
+            </div>
+            <div>
+              <label class="form-label" style="font-size:0.75rem; color:var(--text-secondary)">Category</label>
+              <select id="reportCategory" class="form-control filter-select" style="width: 100%;">
+                <option value="">All Categories</option>
+                <!-- Dynamically populated -->
+              </select>
+            </div>
+            <div>
+              <label class="form-label" style="font-size:0.75rem; color:var(--text-secondary)">Student Year</label>
+              <select id="reportStudentYear" class="form-control filter-select" style="width: 100%;">
+                <option value="0">All Student Years</option>
+                <option value="1">1st Year</option>
+                <option value="2">2nd Year</option>
+                <option value="3">3rd Year</option>
+                <option value="4">4th Year</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" style="font-size:0.75rem; color:var(--text-secondary)">Student</label>
+              <select id="reportStudent" class="form-control filter-select" style="width: 100%;">
+                <option value="0">All Students</option>
+                <!-- Dynamically populated -->
+              </select>
+            </div>
+            <div>
+              <label class="form-label" style="font-size:0.75rem; color:var(--text-secondary)">Year Filter</label>
+              <select id="reportYear" class="form-control filter-select" style="width: 100%;">
+                <option value="0">All Years (2024+)</option>
+                <option value="2024">2024</option>
+                <option value="2025">2025</option>
+                <option value="2026">2026</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" style="font-size:0.75rem; color:var(--text-secondary)">Year Type</label>
+              <select id="reportYearType" class="form-control filter-select" style="width: 100%;">
+                <option value="Academic">Academic Year</option>
+                <option value="Submission">Submission Year</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" style="font-size:0.75rem; color:var(--text-secondary)">Status</label>
+              <select id="reportStatus" class="form-control filter-select" style="width: 100%;">
+                <option value="">All Statuses</option>
+                <option value="Approved">Approved</option>
+                <option value="Pending">Pending</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
+            <div style="display: flex; align-items: flex-end;">
+              <button class="btn btn-secondary" style="width: 100%; height: 38px;" onclick="generateFilteredReport()">Filter Records</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reports list -->
+        <div class="panel-card">
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Roll No</th>
+                  <th>Student Name</th>
+                  <th>Department</th>
+                  <th>Category</th>
+                  <th>Title</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th>Points</th>
+                </tr>
+              </thead>
+              <tbody id="reportsTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- View: Database Visuals & Schema Documentation -->
+      <section id="view-dbview" class="view-container">
+        <div class="sql-visualizer-container">
+          
+          <div class="panel-card">
+            <h3>MySQL Database Architecture Details</h3>
+            <p style="color: var(--text-secondary); margin-top: 8px; font-size: 0.9rem; line-height: 1.5;">
+              The system runs on a <strong>3NF Normalized Relational Database</strong> consisting of 10 primary tables linked together via relational integrity keys. Under the hood, MySQL utilizes specific triggers, views, and stored procedures to handle processing logic. Below is a blueprint of the physical schema objects.
+            </p>
+          </div>
+
+          <div class="panel-card">
+            <h4 style="margin-bottom: 12px; color: var(--accent-info);">1. Database View: v_approved_achievements</h4>
+            <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 10px;">
+              Used by placement cell and analytics reporting. Integrates information from students, departments, categories, and certificates.
+            </p>
+            <pre class="sql-code-block">
+CREATE OR REPLACE VIEW v_approved_achievements AS
+SELECT 
+    a.achievement_id,
+    s.student_id,
+    s.roll_no,
+    CONCAT(s.first_name, ' ', s.last_name) AS student_name,
+    d.dept_code,
+    d.dept_name,
+    s.current_year,
+    ac.category_name,
+    a.title,
+    a.description,
+    a.achievement_date,
+    a.points_awarded,
+    c.file_name AS certificate_name
+FROM achievements a
+JOIN students s ON a.student_id = s.student_id
+JOIN departments d ON s.dept_id = d.dept_id
+JOIN achievement_categories ac ON a.category_id = ac.category_id
+LEFT JOIN certificates c ON a.achievement_id = c.achievement_id
+WHERE a.status = 'Approved';</pre>
+          </div>
+
+          <div class="panel-card">
+            <h4 style="margin-bottom: 12px; color: var(--accent-info);">2. Database Trigger: after_verification_insert</h4>
+            <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 10px;">
+              Triggers automatically when a faculty logs an approval or rejection, modifying the main achievement status and updating points.
+            </p>
+            <pre class="sql-code-block">
+CREATE TRIGGER after_verification_insert
+AFTER INSERT ON verifications
+FOR EACH ROW
+BEGIN
+    DECLARE cat_points INT;
+    
+    SELECT ac.base_points INTO cat_points
+    FROM achievements a
+    JOIN achievement_categories ac ON a.category_id = ac.category_id
+    WHERE a.achievement_id = NEW.achievement_id;
+    
+    IF NEW.status_updated = 'Approved' THEN
+        UPDATE achievements 
+        SET status = 'Approved', points_awarded = cat_points 
+        WHERE achievement_id = NEW.achievement_id;
+    ELSE
+        UPDATE achievements 
+        SET status = 'Rejected', points_awarded = 0 
+        WHERE achievement_id = NEW.achievement_id;
+    END IF;
+END;</pre>
+          </div>
+
+          <div class="panel-card">
+            <h4 style="margin-bottom: 12px; color: var(--accent-info);">3. Stored Procedure: GetStudentLeaderboard</h4>
+            <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 10px;">
+              Executes a window ranking function using dynamic points aggregates to render leaderboard standings.
+            </p>
+            <pre class="sql-code-block">
+CREATE PROCEDURE GetStudentLeaderboard(IN limit_val INT)
+BEGIN
+    SELECT 
+        s.student_id,
+        s.roll_no,
+        CONCAT(s.first_name, ' ', s.last_name) AS student_name,
+        d.dept_code,
+        s.current_year,
+        IFNULL(SUM(a.points_awarded), 0) AS total_points,
+        COUNT(a.achievement_id) AS approved_count,
+        DENSE_RANK() OVER (ORDER BY IFNULL(SUM(a.points_awarded), 0) DESC) as student_rank
+    FROM students s
+    JOIN departments d ON s.dept_id = d.dept_id
+    LEFT JOIN achievements a ON s.student_id = a.student_id AND a.status = 'Approved'
+    GROUP BY s.student_id, s.roll_no, s.first_name, s.last_name, d.dept_code, s.current_year
+    ORDER BY total_points DESC
+    LIMIT limit_val;
+END;</pre>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- Modal: Certificate Preview -->
+  <div id="certPreviewModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="certModalTitle">Certificate Preview</h3>
+        <span class="modal-close" onclick="closeCertModal()">✖</span>
+      </div>
+      <div class="modal-body">
+        <div id="certPreviewContainer" style="width: 100%;">
+          <!-- Dynamic image or mock certificate -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Audit Verification Form (For Faculty) -->
+  <div id="verifyAuditModal" class="modal-overlay">
+    <div class="modal-card" style="max-width: 500px;">
+      <div class="modal-header">
+        <h3>Verify Student Achievement</h3>
+        <span class="modal-close" onclick="closeVerifyModal()">✖</span>
+      </div>
+      <form id="verifyAuditForm" onsubmit="submitVerifyAudit(event)">
+        <input type="hidden" id="auditAchievementId">
+        <div class="modal-body" style="align-items: flex-start; gap: 16px;">
+          <div>
+            <strong style="font-size:0.9rem;">Achievement:</strong>
+            <span id="auditTitleText" style="color:var(--text-secondary); font-size:0.9rem;">Smart India Hackathon</span>
+          </div>
+          <div class="form-group" style="width: 100%;">
+            <label class="form-label">Audit Decision</label>
+            <select id="auditStatus" class="form-control" required>
+              <option value="Approved">Approve Achievement & Award Points</option>
+              <option value="Rejected">Reject Achievement</option>
+            </select>
+          </div>
+          <div class="form-group" style="width: 100%;">
+            <label class="form-label">Review Remarks / Auditing Notes</label>
+            <textarea id="auditRemarks" class="form-control" placeholder="Provide feedback or justification..." required></textarea>
+          </div>
+        </div>
+        <div style="padding: 16px 24px; border-top: 1px solid var(--border-glass); display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" class="btn btn-secondary" onclick="closeVerifyModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" style="background: var(--gradient-success); box-shadow: none;">Commit Audit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
